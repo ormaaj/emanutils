@@ -29,11 +29,25 @@ str2posint(int *const intp, char const *const str,
 }
 
 static void
-usage(void)
+usage(FILE *const out)
 {
     static char const message[] =
-        "Usage: fdcmp [-0123en] [-p PID1] [-P PID2] fd1 fd2 [cmd]...\n";
-    if (fputs(message, stderr) == EOF)
+        "Usage: fdcmp [-0123en] [-p PID1] [-P PID2] fd1 fd2 [cmd]...\n"
+        "\n"
+        "Compare file descriptors fd1 and fd2 via kcmp(2).\n"
+        "\n"
+        "Options:\n"
+        "  -0       Match if equal (default)\n"
+        "  -1       Match if different\n"
+        "  -2       Match if invalid\n"
+        "  -3       Match if indeterminate\n"
+        "  -e       Set FDCMP_KCMP environment variable\n"
+        "  -n       Negate match logic\n"
+        "  -p PID   PID for fd1 (default: self)\n"
+        "  -P PID   PID for fd2 (default: pid1)\n"
+        "  -h       Display this help\n";
+
+    if (fputs(message, out) == EOF)
         perror("fputs");
 }
 
@@ -49,8 +63,11 @@ main(int const argc, char *const *const argv)
     bool envflag = false;
     bool negateflag = false;
 
-    for (int opt; opt = getopt(argc, argv, "+0123enp:P:"), opt != -1;) {
+    for (int opt; opt = getopt(argc, argv, "+0123enp:P:h"), opt != -1;) {
         switch (opt) {
+        case 'h':
+            usage(stdout);
+            return 0;
         case '0':
             zeroflag = true;
             break;
@@ -76,7 +93,7 @@ main(int const argc, char *const *const argv)
             pid2_str = optarg;
             break;
         default:
-            usage();
+            usage(stderr);
             return 2;
         }
     }
@@ -85,7 +102,7 @@ main(int const argc, char *const *const argv)
         zeroflag = true;
 
     if (optind + 2 > argc) {
-        usage();
+        usage(stderr);
         return 2;
     }
 
